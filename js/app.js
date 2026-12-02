@@ -19,7 +19,9 @@ const app = {
         sjt: { time: 900, count: 10, title: 'Psikotes: Situational Judgement (SJT)' },
         aws_saa: { time: 7800, count: 65, title: 'AWS Certified Solutions Architect (SAA-C03)' },
         cbt1: { time: 12000, count: 200, title: 'CBT Apoteker: Try Out Ke-1 (200 Soal)' },
-        aws_clf: { time: 5400, count: 65, title: 'AWS Certified Cloud Practitioner (CLF-C02)' }
+        aws_clf: { time: 5400, count: 65, title: 'AWS Certified Cloud Practitioner (CLF-C02)' },
+        aws_aif: { time: 5400, count: 65, title: 'AWS Certified AI Practitioner (AIF-C01) — Exam Mode' },
+        aws_aif_practice: { time: 0, count: 200, title: 'AWS Certified AI Practitioner (AIF-C01) — Practice Mode' }
     },
 
     init() {
@@ -129,10 +131,12 @@ const app = {
             });
             const isAws = res.type === 'aws_saa';
             const isClf = res.type === 'aws_clf';
+            const isAif = res.type === 'aws_aif' || res.type === 'aws_aif_practice';
             const isCbt = res.type === 'cbt1' || res.type === 'cbt';
             let title = `Psikotes: ${res.type.toUpperCase()}`;
             if (isAws) title = 'AWS Solutions Architect (SAA-C03)';
             else if (isClf) title = 'AWS Cloud Practitioner (CLF-C02)';
+            else if (isAif) title = res.type === 'aws_aif_practice' ? 'AWS AI Practitioner (AIF-C01) · Practice' : 'AWS AI Practitioner (AIF-C01) · Exam';
             else if (isCbt) title = 'CBT Apoteker (Try Out Ke-1)';
             const passingScore = isAws ? 72 : (isCbt ? 65 : 70);
             const isPass = res.score >= passingScore;
@@ -158,19 +162,19 @@ const app = {
         listEl.innerHTML = html;
     },
 
-    startTest(type) {
+    startTest(type, preset) {
         if (!this.confirmLeaveExam()) return;
         this.clearProgress();
-        if (!window.QUESTION_BANK || !window.QUESTION_BANK[type]) {
+        if (!preset && (!window.QUESTION_BANK || !window.QUESTION_BANK[type])) {
             alert('Bank soal tidak ditemukan!');
             return;
         }
 
         const conf = this.config[type];
-        const pool = window.QUESTION_BANK[type];
+        const pool = preset || window.QUESTION_BANK[type];
         
         const shuffled = [...pool].sort(() => 0.5 - Math.random());
-        this.state.questions = shuffled.slice(0, conf.count);
+        this.state.questions = preset ? preset : shuffled.slice(0, conf.count);
         
         this.state.currentTestType = type;
         this.state.currentIndex = 0;
@@ -458,7 +462,7 @@ const app = {
         document.getElementById('resultModuleTitle').innerText = this.config[this.state.currentTestType].title;
 
         const badge = document.getElementById('resultBadge');
-        const passMark = this.state.currentTestType === 'aws_clf' ? 70 : 72;
+        const passMark = ['aws_clf','aws_aif','aws_aif_practice'].includes(this.state.currentTestType) ? 70 : 72;
         if (percent >= passMark) {
             badge.className = "px-3 py-1 text-xs font-bold font-mono rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800";
             badge.innerText = "LULUS (PASSING GRADE REACHED)";
